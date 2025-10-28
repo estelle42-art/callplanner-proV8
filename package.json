@@ -1,0 +1,7 @@
+{
+  "name": "callplanner-pro-v9-1-demo-urssaf",
+  "version": "9.1.0",
+  "main": "serveur.js",
+  "scripts": { "start": "node serveur.js" },
+  "dependencies": { "express": "^4.18.2" }
+}

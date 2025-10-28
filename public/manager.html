@@ -1,0 +1,111 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Manager</title><link rel="stylesheet" href="/style.css"/></head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="logo">📞 <span>CallPlanner <b>PRO</b></span></div>
+    <div class="nav">
+      <a href="/dashboard.html">📊 Dashboard KPI</a>
+      <a href="/calendar.html">🗓️ Calendrier</a>
+      <a href="/manager.html" style="background:#1f2937">🧭 Manager</a>
+      <a href="/employee.html">👤 Espace collaborateur</a>
+      <a href="/">🏠 Accueil</a>
+      <button class="theme" onclick="toggleTheme()">🌓 Thème</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="topbar">Espace Manager</div>
+    <div class="container">
+      <div class="banner">🔹 Version Démo — CallPlanner PRO (URSSAF).</div>
+
+      <div class="grid2">
+        <div class="card"><h2>Unités</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="unitName" placeholder="Nom de l’unité"/><button class="btn2" onclick="createUnit()">Créer</button></div>
+          <div id="unitList"></div>
+        </div>
+
+        <div class="card"><h2>Agents</h2>
+          <label>Unité : <select id="uAgents" onchange="loadAgents()"></select></label>
+          <div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap">
+            <input id="fn" placeholder="Prénom"/> <input id="ln" placeholder="Nom"/>
+            <label><input type="checkbox" id="lc"/> Live chat</label>
+            <label>Capacité max/jour <input id="cap" type="number" min="1" value="4" style="width:80px"></label>
+            <button class="btn2" onclick="addAgent()">Ajouter</button>
+          </div>
+          <div style="margin:8px 0;"><input id="search" placeholder="Rechercher agent..." oninput="loadAgents()"/> <label><input type="checkbox" id="showInactive" onchange="loadAgents()"> Inclure inactifs</label></div>
+          <div id="agents"></div>
+          <button class="btn2" onclick="saveAgents()">Enregistrer</button>
+        </div>
+      </div>
+
+      <div class="card"><h2>Souhaits (par collaborateur)</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+          <label>Agent ID : <input id="wAid" type="number" style="width:100px"></label>
+          <label>Préférer : <input id="wPrefer" placeholder="ex: T1,T2"></label>
+          <label>Éviter : <input id="wAvoid" placeholder="ex: T5"></label>
+          <button class="btn2" onclick="saveWish()">Enregistrer souhaits</button>
+          <button class="btn" onclick="loadWish()">Voir</button>
+        </div>
+        <pre id="wishView" class="muted"></pre>
+      </div>
+
+      <div class="card"><h2>Évènements (Congé/Formation/Réunion/Maladie)</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end">
+          <label>Unité : <select id="uEvt" onchange="fillAgentEvt()"></select></label>
+          <label>Agent : <select id="aEvt"></select></label>
+          <label>Type : <select id="tEvt"><option value="conge">Congé</option><option value="formation">Formation</option><option value="reunion">Réunion</option><option value="maladie">Maladie</option><option value="absence">Absence</option></select></label>
+          <label>Début : <input type="date" id="dStart"/></label>
+          <label>Fin : <input type="date" id="dEnd"/></label>
+          <label>Plages : <select id="sEvt" multiple size="5"><option>T1</option><option>T2</option><option>T3</option><option>T4</option><option>T5</option></select></label>
+          <label>Statut : <select id="stEvt"><option>proposé</option><option selected>validé</option><option>refusé</option></select></label>
+          <button class="btn2" onclick="creerEvent()">Ajouter</button>
+        </div>
+      </div>
+
+      <div class="card"><h2>Besoins TEL/CHAT</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+          <label>Mois : <input id="mois" type="month"/></label>
+          <label>Unité : <select id="uNeed"></select></label> <button class="btn" onclick="chargerBesoins()">Charger</button>
+          <button class="btn2" onclick="generer()">Générer alertes (unité)</button>
+        </div>
+        <div id="besoins"></div>
+        <div id="alertes" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card"><h2>Demandes (changement / remplacement / swap)</h2><div id="reqs"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function moisCourant(){const d=new Date();return d.toISOString().slice(0,7);}document.getElementById('mois').value=moisCourant();
+async function fillUnits(ids){const r=await fetch('/api/units');const {units}=await r.json();(ids||[]).forEach(id=>{const s=document.getElementById(id);s.innerHTML='';units.forEach(u=>{const o=document.createElement('option');o.value=u.id;o.text=u.name;s.appendChild(o);});});renderUnitList();}
+async function renderUnitList(){const r=await fetch('/api/units');const {units}=await r.json();const box=document.getElementById('unitList');box.innerHTML=units.map(u=>`<div class="slot"><b>${u.name}</b><span class="badge">ID ${u.id}</span><button class="btn3" onclick="renameUnit(${u.id})">Renommer</button></div>`).join('');}
+async function renameUnit(id){const name=prompt('Nouveau nom de l’unité ?'); if(!name) return; await fetch('/api/units/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,name})}); await fillUnits(['uAgents','uEvt','uNeed']);}
+
+async function loadAgents(){const r=await fetch('/api/agents');const {agents}=await r.json();const u=parseInt(document.getElementById('uAgents').value);const q=(document.getElementById('search')?.value||'').toLowerCase();const includeInactive=document.getElementById('showInactive')?.checked;const list=agents.filter(a=>a.unite===u && (includeInactive || a.actif)).filter(a=>(`${a.prenom} ${a.nom}`).toLowerCase().includes(q||''));
+  const el=document.getElementById('agents');el.innerHTML='<table><thead><tr><th>ID</th><th>Prénom</th><th>Nom</th><th>Live chat</th><th>Éviter</th><th>Cap/J</th><th>Actif</th></tr></thead><tbody>'+list.map(a=>`<tr><td>${a.id}</td><td><input id="fn_${a.id}" value="${a.prenom}"/></td><td><input id="ln_${a.id}" value="${a.nom}"/></td><td><input type="checkbox" id="lc_${a.id}" ${a.live_chat?'checked':''}></td><td><input id="av_${a.id}" value="${(a.eviter||[]).join(',')}"/></td><td><input type="number" id="cp_${a.id}" value="${a.capaciteMax}" style="width:80px"></td><td><input type="checkbox" id="ac_${a.id}" ${a.actif?'checked':''}></td></tr>`).join('')+'</tbody></table>';}
+async function addAgent(){const u=parseInt(document.getElementById('uAgents').value);const prenom=document.getElementById('fn').value||'Agent';const nom=document.getElementById('ln').value||'';const live_chat=document.getElementById('lc').checked;const capaciteMax=parseInt(document.getElementById('cap').value)||4;await fetch('/api/agents/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({unite:u,prenom,nom,live_chat,capaciteMax})});await loadAgents();}
+async function saveAgents(){const r=await fetch('/api/agents');const {agents}=await r.json();const u=parseInt(document.getElementById('uAgents').value);const list=agents.filter(a=>a.unite===u).map(a=>{const ev=(document.getElementById('av_'+a.id).value||'').split(',').map(s=>s.trim()).filter(Boolean);return {id:a.id,prenom:document.getElementById('fn_'+a.id).value,nom:document.getElementById('ln_'+a.id).value,live_chat:document.getElementById('lc_'+a.id).checked,eviter:ev,actif:document.getElementById('ac_'+a.id).checked,capaciteMax:parseInt(document.getElementById('cp_'+a.id).value)||4};});await fetch('/api/agents/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agents:list})});alert('Agents mis à jour');}
+
+async function fillAgentEvt(){const r=await fetch('/api/agents');const {agents}=await r.json();const u=parseInt(document.getElementById('uEvt').value);const s=document.getElementById('aEvt');s.innerHTML='';agents.filter(a=>a.unite===u).forEach(a=>{let o=document.createElement('option');o.value=a.id;o.text=`${a.prenom} ${a.nom}`;s.appendChild(o);});}
+function valMulti(id){return Array.from(document.getElementById(id).selectedOptions).map(o=>o.value);}
+async function creerEvent(){const unite=parseInt(document.getElementById('uEvt').value);const agentId=parseInt(document.getElementById('aEvt').value);const type=document.getElementById('tEvt').value;const start=document.getElementById('dStart').value;const end=document.getElementById('dEnd').value;const slots=valMulti('sEvt');const statut=document.getElementById('stEvt').value;await fetch('/api/events/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agentId,unite,type,start,end,slots,statut})});alert('Évènement ajouté');}
+
+async function chargerBesoins(){const m=document.getElementById('mois').value;const u=parseInt(document.getElementById('uNeed').value);const r=await fetch('/api/besoins?mois='+m+'&unite='+u);const {besoins}=await r.json();const el=document.getElementById('besoins');el.innerHTML='<table><thead><tr><th>Plage</th><th>Requis TEL</th><th>Requis CHAT</th><th></th></tr></thead><tbody>'+['T1','T2','T3','T4','T5'].map(code=>{const x=besoins[code];return `<tr><td>${code}</td><td><input id="t_${code}" type="number" value="${x.tel}" style="width:80px"></td><td><input id="c_${code}" type="number" value="${x.chat}" style="width:80px"></td><td><button class="btn" onclick="save('${code}')">Sauver</button></td></tr>`;}).join('')+'</tbody></table>';}
+async function save(code){const m=document.getElementById('mois').value;const u=parseInt(document.getElementById('uNeed').value);const tel=parseInt(document.getElementById('t_'+code).value);const chat=parseInt(document.getElementById('c_'+code).value);await fetch('/api/besoins',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mois:m,unite:u,code,tel,chat})});}
+async function generer(){const m=document.getElementById('mois').value;const u=parseInt(document.getElementById('uNeed').value);await fetch('/api/generer_unite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mois:m,unite:u})});chargerAlertes();}
+async function chargerAlertes(){const m=document.getElementById('mois').value;const u=parseInt(document.getElementById('uNeed').value);const r=await fetch('/api/alertes?mois='+m+'&unite='+u);const {alertes}=await r.json();const el=document.getElementById('alertes');if(!alertes.length){el.innerHTML='<p class="muted">Aucune alerte.</p>';return;}el.innerHTML=alertes.map(a=>`<div class="slot"><div><b>${a.type}</b> — ${a.message}</div><span class="badge">U${a.unite}</span></div>`).join('');}
+
+async function saveWish(){const id=parseInt(document.getElementById('wAid').value);const prefer=(document.getElementById('wPrefer').value||'').split(',').map(s=>s.trim()).filter(Boolean);const avoid=(document.getElementById('wAvoid').value||'').split(',').map(s=>s.trim()).filter(Boolean);await fetch('/api/wishes/'+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefer,avoid})});loadWish();}
+async function loadWish(){const id=parseInt(document.getElementById('wAid').value);const r=await fetch('/api/wishes/'+id);const d=await r.json();document.getElementById('wishView').textContent=JSON.stringify(d,null,2);}
+
+async function reloadReqs(){const r=await fetch('/api/requests');const {requests}=await r.json();const el=document.getElementById('reqs');if(!requests.length){el.innerHTML='<p class="muted">Aucune demande.</p>';return;}el.innerHTML=requests.slice(-20).reverse().map(q=>`<div class="slot"><div><b>${q.type.toUpperCase()}</b> — ${q.status} — ${q.dateISO||''} ${q.slot||''}</div><div><button class="btn2" onclick="managerValidate(${q.id},true)">Valider</button> <button class="btn3" onclick="managerValidate(${q.id},false)">Refuser</button></div></div>`).join('');}
+async function managerValidate(id,approve){await fetch('/api/requests/manager/validate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId:id,approve})});reloadReqs();}
+
+fillUnits(['uAgents','uEvt','uNeed']);loadAgents();reloadReqs();chargerBesoins();chargerAlertes();
+
+function createUnit(){const name=document.getElementById('unitName').value||'';fetch('/api/units/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})}).then(()=>fillUnits(['uAgents','uEvt','uNeed']))}
+function toggleTheme(){const r=document.documentElement;r.setAttribute('data-theme',(r.getAttribute('data-theme')==='dark')?'light':'dark');localStorage.setItem('theme',r.getAttribute('data-theme'));}document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'light');
+</script>
+</body></html>

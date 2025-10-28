@@ -1,0 +1,50 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Collaborateur</title><link rel="stylesheet" href="/style.css"/></head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="logo">📞 <span>CallPlanner <b>PRO</b></span></div>
+    <div class="nav">
+      <a href="/dashboard.html">📊 Dashboard KPI</a>
+      <a href="/calendar.html">🗓️ Calendrier</a>
+      <a href="/manager.html">🧭 Manager</a>
+      <a href="/employee.html" style="background:#1f2937">👤 Espace collaborateur</a>
+      <a href="/">🏠 Accueil</a>
+      <button class="theme" onclick="toggleTheme()">🌓 Thème</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="topbar">Espace Collaborateur</div>
+    <div class="container">
+      <div class="banner">🔹 Version Démo — CallPlanner PRO (URSSAF).</div>
+
+      <div class="card"><h2>Souhaits personnels</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+          <label>Mon ID : <input id="me" type="number" style="width:100px" placeholder="ex: 3"></label>
+          <label>Préférer : <input id="ePrefer" placeholder="T1,T2"></label>
+          <label>Éviter : <input id="eAvoid" placeholder="T5"></label>
+          <button class="btn2" onclick="save()">Enregistrer</button>
+          <button class="btn" onclick="load()">Voir</button>
+        </div>
+        <pre id="view" class="muted"></pre>
+      </div>
+
+      <div class="card"><h2>Demander un changement de plage</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+          <label>Mon ID : <input id="me2" type="number" style="width:100px"></label>
+          <label>Date : <input id="cDate" type="date"></label>
+          <label>De : <select id="from"><option>T1</option><option>T2</option><option>T3</option><option>T4</option><option>T5</option></select></label>
+          <label>Vers : <select id="to"><option>T1</option><option>T2</option><option>T3</option><option>T4</option><option>T5</option></select></label>
+          <button class="btn2" onclick="change()">Envoyer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+async function save(){const id=parseInt(document.getElementById('me').value);const prefer=(document.getElementById('ePrefer').value||'').split(',').map(s=>s.trim()).filter(Boolean);const avoid=(document.getElementById('eAvoid').value||'').split(',').map(s=>s.trim()).filter(Boolean);await fetch('/api/wishes/'+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefer,avoid})});alert('Souhaits enregistrés');}
+async function load(){const id=parseInt(document.getElementById('me').value);const d=await (await fetch('/api/wishes/'+id)).json();document.getElementById('view').textContent=JSON.stringify(d,null,2);}
+async function change(){const agentId=parseInt(document.getElementById('me2').value);const fromSlot=document.getElementById('from').value;const toSlot=document.getElementById('to').value;const dateISO=document.getElementById('cDate').value;await fetch('/api/requests/change',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agentId,fromSlot,toSlot,dateISO})});alert('Demande envoyée au manager');}
+function toggleTheme(){const r=document.documentElement;r.setAttribute('data-theme',(r.getAttribute('data-theme')==='dark')?'light':'dark');localStorage.setItem('theme',r.getAttribute('data-theme'));}document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'light');
+</script>
+</body></html>

@@ -1,0 +1,31 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Accueil</title><link rel="stylesheet" href="/style.css"/></head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="logo">📞 <span>CallPlanner <b>PRO</b></span></div>
+    <div class="nav">
+      <a href="/dashboard.html">📊 Dashboard KPI</a>
+      <a href="/calendar.html">🗓️ Calendrier</a>
+      <a href="/manager.html">🧭 Manager</a>
+      <a href="/employee.html">👤 Espace collaborateur</a>
+      <a href="/">🏠 Accueil</a>
+      <button class="theme" onclick="toggleTheme()">🌓 Thème</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="topbar">Accueil</div>
+    <div class="container">
+      <div class="banner">🔹 Version Démo — CallPlanner PRO (URSSAF). <span class="small">Données et actions limitées. Exports désactivés.</span></div>
+      <div class="card">
+        <h2>Bienvenue sur CallPlanner PRO — Démo URSSAF</h2>
+        <p>Planification intelligente : multi-unités, souhaits, congés/formation/réunion, remplacements automatiques, auto-swap, alertes et KPI.</p>
+        <div class="muted">Couleurs : <b style="color:#3b82f6">Congé</b> · <b style="color:#22c55e">Formation</b> · <b style="color:#f472b6">Réunion</b> · <b style="color:#f59e0b">Maladie/Absence</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function toggleTheme(){const r=document.documentElement;r.setAttribute('data-theme',(r.getAttribute('data-theme')==='dark')?'light':'dark');localStorage.setItem('theme',r.getAttribute('data-theme'));}document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'light');
+</script>
+</body></html>

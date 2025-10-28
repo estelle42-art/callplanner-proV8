@@ -1,0 +1,62 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Dashboard KPI</title><link rel="stylesheet" href="/style.css"/></head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="logo">📞 <span>CallPlanner <b>PRO</b></span></div>
+    <div class="nav">
+      <a href="/dashboard.html" style="background:#1f2937">📊 Dashboard KPI</a>
+      <a href="/calendar.html">🗓️ Calendrier</a>
+      <a href="/manager.html">🧭 Manager</a>
+      <a href="/employee.html">👤 Espace collaborateur</a>
+      <a href="/">🏠 Accueil</a>
+      <button class="theme" onclick="toggleTheme()">🌓 Thème</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="topbar">Dashboard KPI</div>
+    <div class="container">
+      <div class="banner">🔹 Version Démo — CallPlanner PRO (URSSAF).</div>
+
+      <div class="card" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
+        <label>Mois : <input id="mois" type="month"/></label>
+        <button class="btn" onclick="charger()">Actualiser</button>
+      </div>
+      <div id="service" class="grid"></div>
+      <div id="units"></div>
+      <div id="topAlerts" class="card"></div>
+    </div>
+  </div>
+</div>
+<script>
+function moisCourant(){const d=new Date();return d.toISOString().slice(0,7);}document.getElementById('mois').value=moisCourant();
+function pct(v){return Math.round(v*100);}function colorBy(p){if(p>=95)return 'color-ok'; if(p>=75)return 'color-warn'; return 'color-bad';}
+function slotCard(label,tel,chat){return `<div class="slot"><span class="tag tel">${label} TEL</span><div style="flex:1;margin:0 8px"><div class="bar"><span class="${colorBy(pct(tel))}" style="width:${Math.min(100,pct(tel))}%"></span></div></div><span class="tag chat">CHAT</span><div style="flex:1;margin-left:8px"><div class="bar"><span class="${colorBy(pct(chat))}" style="width:${Math.min(100,pct(chat))}%"></span></div></div></div>`;}
+async function charger(){const m=document.getElementById('mois').value;const r=await fetch('/api/kpi?mois='+m);const data=await r.json();
+  const svc=document.getElementById('service');svc.innerHTML=`
+    <div class="card kpi"><div class="v">${data.service.units}</div><div class="muted">Unités</div></div>
+    <div class="card kpi"><div class="v">${data.service.agents}</div><div class="muted">Agents actifs</div></div>
+    <div class="card kpi"><div class="v">${data.service.alerts}</div><div class="muted">Alertes (mois)</div></div>
+    <div class="card kpi"><div class="v">${data.service.replacements}</div><div class="muted">Remplacements validés</div></div>
+    <div class="card kpi"><div class="v">${data.service.swaps}</div><div class="muted">Swaps validés</div></div>`;
+  const wrap=document.getElementById('units');wrap.innerHTML='';
+  Object.entries(data.perUnit).forEach(([id,info])=>{
+    const u=document.createElement('div');u.className='card';
+    const tel=pct(info.k.coverageTel), chat=pct(info.k.coverageChat);
+    u.innerHTML=`<h2>${info.name} <span class="badge">Agents actifs ${info.k.activeAgents}</span></h2>
+      <div class="kpi" style="gap:24px">
+        <div><div class="muted">Couverture TEL</div><div class="bar" style="width:260px"><span class="${colorBy(tel)}" style="width:${tel}%"></span></div></div>
+        <div><div class="muted">Couverture CHAT</div><div class="bar" style="width:260px"><span class="${colorBy(chat)}" style="width:${chat}%"></span></div></div>
+        <div class="badge">Alertes ${info.k.alerts}</div>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        ${['T1','T2','T3','T4','T5'].map(s=>slotCard(s,info.slots[s].tel,info.slots[s].chat)).join('')}
+      </div>`;
+    wrap.appendChild(u);
+  });
+  const ar=await fetch('/api/alertes?mois='+m);const {alertes}=await ar.json();const top=document.getElementById('topAlerts');top.innerHTML='<h2>Top alertes</h2>'+ (alertes.length?alertes.slice(0,10).map(a=>`<div class="slot"><div><b>${a.type}</b> — ${a.message}</div><span class="badge">U${a.unite}</span></div>`).join(''):'<p class="muted">Aucune alerte</p>');
+}
+charger();
+function toggleTheme(){const r=document.documentElement;r.setAttribute('data-theme',(r.getAttribute('data-theme')==='dark')?'light':'dark');localStorage.setItem('theme',r.getAttribute('data-theme'));}document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'light');
+</script>
+</body></html>
